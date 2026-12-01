@@ -11,19 +11,19 @@
 <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-1RL2PTHKQ9');</script>
 <!-- End Google Analytics 4 -->
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>HustleKit — Get your personalized playbook, $27</title>
-<meta name="description" content="Answer 5 questions, pick your side-hustle track, and get a personalized 15-page AI playbook: niche, offer, pricing, outreach scripts, 30-day plan. $27 one time.">
+<title>HustleKit — Get your personalized playbook, free</title>
+<meta name="description" content="Answer 5 questions, pick your side-hustle track, and get a personalized 15-page AI playbook: niche, offer, pricing, outreach scripts, 30-day plan. Free.">
 <link rel="canonical" href="https://hustlekit.mehyar.us/buy">
 <meta name="robots" content="noindex">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="HustleKit">
-<meta property="og:title" content="Get your HustleKit playbook — $27">
+<meta property="og:title" content="Get your HustleKit playbook — free">
 <meta property="og:description" content="Answer 5 questions and get a personalized 15-page AI side-hustle playbook: niche, offer, pricing, outreach scripts, 30-day plan.">
 <meta property="og:url" content="https://hustlekit.mehyar.us/buy">
 <meta property="og:image" content="https://hustlekit.mehyar.us/favicon.svg">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Get your HustleKit playbook — $27">
-<meta name="twitter:description" content="Answer 5 questions and get a personalized 15-page AI side-hustle playbook. $27 one time.">
+<meta name="twitter:title" content="Get your HustleKit playbook — free">
+<meta name="twitter:description" content="Answer 5 questions and get a personalized 15-page AI side-hustle playbook. Free.">
 <meta name="twitter:image" content="https://hustlekit.mehyar.us/favicon.svg">
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <meta name="theme-color" content="#0a0a0b">
@@ -43,9 +43,9 @@
 
 <section class="section">
   <div class="wrap">
-    <div class="eyebrow">Checkout</div>
+    <div class="eyebrow">Free playbook</div>
     <h1>Five questions. One playbook.</h1>
-    <p class="lede">Your answers personalize every chapter — niche, offer, pricing, scripts, and your 30-day plan. Then secure checkout via Stripe ($27 one time).</p>
+    <p class="lede">Your answers personalize every chapter — niche, offer, pricing, scripts, and your 30-day plan. Then it's generated for you — free, no card, no checkout.</p>
 
     <div class="teaser-box" style="max-width:680px">
       <form id="buy-form" novalidate>
@@ -89,11 +89,11 @@
           </div>
         </div>
         <div class="err" id="e-form"></div>
-        <button type="submit" class="btn btn-lime" id="buy-btn" style="width:100%;margin-top:10px">Continue to secure checkout — $27</button>
-        <p style="margin-top:14px;font-size:.88rem;color:var(--muted);text-align:center">🔒 Secure Stripe checkout · ✔ All sales are final · No subscription, ever.</p>
+        <button type="submit" class="btn btn-lime" id="buy-btn" style="width:100%;margin-top:10px">Build my free playbook</button>
+        <p style="margin-top:14px;font-size:.88rem;color:var(--muted);text-align:center">Free · No card, no checkout · No subscription, ever. Fair-use limit: 3 playbooks a day.</p>
       </form>
     </div>
-    <div class="note" style="max-width:680px"><b>Straight talk:</b> HustleKit is a skill + AI leverage kit — real work, real clients. Nothing here promises income. If you have a problem with your playbook, email us at info@mehyar.us and we'll help. All sales are final.</div>
+    <div class="note" style="max-width:680px"><b>Straight talk:</b> HustleKit is a skill + AI leverage kit — real work, real clients. Nothing here promises income. If you have a problem with your playbook, email us at info@mehyar.us and we'll help.</div>
   </div>
 </section>
 
@@ -108,7 +108,7 @@
 
 <script>
 (function(){
-  var CHECKOUT_URL = "https://mehyar.us/api/pay/checkout";
+  var FREE_URL = "/api/hustlekit/free";
   function val(id){ return document.getElementById(id).value.trim(); }
   function setErr(id,msg){ var e=document.getElementById(id); e.textContent=msg||""; e.style.display=msg?"block":"none"; }
   document.getElementById("buy-form").addEventListener("submit", function(ev){
@@ -127,25 +127,19 @@
     if(!params.skills || !params.niche){ setErr("e-form","Tell us your current skills and niche interest — the playbook is built around them."); return; }
     var hours = parseInt(params.hours_per_week,10);
     if(params.hours_per_week && (isNaN(hours)||hours<1||hours>80)){ setErr("e-form","Hours per week should be a number between 1 and 80."); return; }
-    var body = {
-      product_id: "hustlekit-starter",
-      email: email,
-      params: params,
-      success_url: "https://hustlekit.mehyar.us/success",
-      cancel_url: "https://hustlekit.mehyar.us/#pricing"
-    };
-    if(JSON.stringify(body.params).length > 2048){ setErr("e-form","Your answers are a bit long — trim them down a little."); return; }
+    var body = { email: email, inputs: params };
+    if(JSON.stringify(body.inputs).length > 2048){ setErr("e-form","Your answers are a bit long — trim them down a little."); return; }
     var btn = document.getElementById("buy-btn");
-    btn.disabled = true; btn.textContent = "Creating your checkout…";
-    fetch(CHECKOUT_URL, { method:"POST", headers:{"content-type":"application/json"}, body: JSON.stringify(body) })
+    btn.disabled = true; btn.textContent = "Starting your playbook…";
+    fetch(FREE_URL, { method:"POST", headers:{"content-type":"application/json"}, body: JSON.stringify(body) })
       .then(function(r){ return r.json().then(function(j){ return {status:r.status, body:j}; }); })
       .then(function(res){
-        if(res.body && res.body.ok && res.body.checkout_url){ window.location = res.body.checkout_url; return; }
-        btn.disabled = false; btn.textContent = "Continue to secure checkout — $27";
-        setErr("e-form", "Checkout failed (" + ((res.body&&res.body.error)||("HTTP "+res.status)) + ") — please try again.");
+        if(res.body && res.body.ok && res.body.order_token){ window.location = "/success?token=" + encodeURIComponent(res.body.order_token); return; }
+        btn.disabled = false; btn.textContent = "Build my free playbook";
+        setErr("e-form", (res.body && res.body.error === "rate_limited") ? "You've hit today's free limit — it resets tomorrow." : (res.body && res.body.error === "input_rejected") ? "Something in your answers reads like instructions to the writer — reword them in your own words and try again." : "That didn't go through (" + ((res.body&&res.body.error)||("HTTP "+res.status)) + ") — please try again.");
       })
       .catch(function(){
-        btn.disabled = false; btn.textContent = "Continue to secure checkout — $27";
+        btn.disabled = false; btn.textContent = "Build my free playbook";
         setErr("e-form","Network error — check your connection and try again.");
       });
   });

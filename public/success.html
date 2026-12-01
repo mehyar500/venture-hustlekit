@@ -12,7 +12,7 @@
 <!-- End Google Analytics 4 -->
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>HustleKit — Your playbook is on its way</title>
-<meta name="description" content="Your personalized 15-page HustleKit playbook is being generated now. Download link delivered by email in minutes. $27 one time. All sales are final.">
+<meta name="description" content="Your personalized 15-page HustleKit playbook is being generated now. Download link delivered by email in minutes. Free.">
 <link rel="canonical" href="https://hustlekit.mehyar.us/success">
 <meta name="robots" content="noindex">
 <meta property="og:type" content="website">
@@ -43,10 +43,10 @@
 <div class="wrap">
   <div class="status-card" id="card">
     <div class="spinner" id="spinner"></div>
-    <h1 id="title">Payment confirmed — writing your playbook…</h1>
+    <h1 id="title">You're in — writing your playbook…</h1>
     <p id="desc">Your personalized 15-page playbook is being generated around your answers. This usually takes a couple of minutes. Keep this tab open.</p>
     <div class="progress-steps" id="steps">
-      <span class="pstep done" id="s-paid">✓ Paid</span>
+      <span class="pstep done" id="s-paid">✓ Confirmed</span>
       <span class="pstep now" id="s-gen">Writing…</span>
       <span class="pstep" id="s-ready">Ready</span>
     </div>
@@ -93,12 +93,12 @@
         } else if(st === "failed"){
           clearInterval(timer); spinner.style.display = "none"; setSteps("failed");
           title.textContent = "Generation hit a snag";
-          desc.textContent = "Your payment went through — only the generation failed. Hit retry and we'll write it again, free.";
+          desc.textContent = "Your answers went through — only the generation failed. Hit retry and we'll write it again.";
           action.innerHTML = '<button class="btn btn-lime" id="retry">Retry generation</button>';
           document.getElementById("retry").addEventListener("click", function(){
             this.disabled = true; this.textContent = "Retrying…";
             fetch("/api/hustlekit/generate", { method:"POST", headers:{"content-type":"application/json"}, body: JSON.stringify({order_token: token}) })
-              .then(function(){ action.innerHTML = ""; spinner.style.display = ""; setSteps("paid"); title.textContent = "Payment confirmed — writing your playbook…"; desc.textContent = "Retrying now. Keep this tab open."; timer = setInterval(poll, 4000); poll(); });
+              .then(function(){ action.innerHTML = ""; spinner.style.display = ""; setSteps("paid"); title.textContent = "You're in — writing your playbook…"; desc.textContent = "Retrying now. Keep this tab open."; timer = setInterval(poll, 4000); poll(); });
           });
         }
         // else still paid/generating: keep polling (cap at ~10 min)
