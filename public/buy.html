@@ -45,7 +45,9 @@
   <div class="wrap">
     <div class="eyebrow">Free playbook</div>
     <h1>Five questions. One playbook.</h1>
-    <p class="lede">Your answers personalize every chapter — niche, offer, pricing, scripts, and your 30-day plan. Then it's generated for you — free, no card, no checkout.</p>
+    <p class="lede">Your answers personalize every chapter — niche, offer, pricing, scripts, and your 30-day plan. Then it's generated for you — free. Sign in with Google and your first two playbooks are on us.</p>
+    <div id="auth-bar" style="max-width:680px;margin:0 0 18px"></div>
+    <div id="paywall-panel" style="display:none;max-width:680px" class="teaser-box"><h3 style="margin-top:0">You've used your two free playbooks</h3><p>Grab HustleKit once — $27, no subscription — and keep building playbooks without counting.</p><button type="button" class="btn btn-lime" id="paywall-btn" style="width:100%">Get HustleKit — $27 one-time</button></div>
 
     <div class="teaser-box" style="max-width:680px">
       <form id="buy-form" novalidate>
@@ -90,7 +92,7 @@
         </div>
         <div class="err" id="e-form"></div>
         <button type="submit" class="btn btn-lime" id="buy-btn" style="width:100%;margin-top:10px">Build my free playbook</button>
-        <p style="margin-top:14px;font-size:.88rem;color:var(--muted);text-align:center">Free · No card, no checkout · No subscription, ever. Fair-use limit: 3 playbooks a day.</p>
+        <p style="margin-top:14px;font-size:.88rem;color:var(--muted);text-align:center">Free to start · No card for your free playbooks · Sign in with Google to build yours.</p>
       </form>
     </div>
     <div class="note" style="max-width:680px"><b>Straight talk:</b> HustleKit is a skill + AI leverage kit — real work, real clients. Nothing here promises income. If you have a problem with your playbook, email us at info@mehyar.us and we'll help.</div>
@@ -102,6 +104,7 @@
     <div class="footer-inner">
       <div><a class="brand" href="/" style="font-size:1rem">HustleKit</a><br>A MehyarSoft product.</div>
       <div><a href="/privacy">Privacy</a> · <a href="/terms">Terms</a> · <a href="mailto:info@mehyar.us">info@mehyar.us</a></div>
+      <div style="margin-top:.5rem;font-size:.85rem">HustleKit is free with a Google account — your first two playbooks are free; after that, playbooks are $27 one-time.</div>
     </div>
   </div>
 </footer>
@@ -109,25 +112,48 @@
 <script>
 (function(){
   var FREE_URL = "/api/hustlekit/free";
+  var CHECKOUT_URL = "https://mehyar.us/api/pay/checkout";
+  var me = null;
   function val(id){ return document.getElementById(id).value.trim(); }
   function setErr(id,msg){ var e=document.getElementById(id); e.textContent=msg||""; e.style.display=msg?"block":"none"; }
+  function params(){
+    return { track: val("f-track"), skills: val("f-skills").slice(0,300), hours_per_week: val("f-hours").slice(0,10), income_goal: val("f-income").slice(0,60), experience_level: val("f-exp"), niche: val("f-niche").slice(0,300) };
+  }
+  function stash(){ try{ sessionStorage.setItem("hk_form", JSON.stringify(params())); }catch(e){} }
+  function restore(){ try{ var raw=sessionStorage.getItem("hk_form"); if(!raw) return; var o=JSON.parse(raw); var map={"f-track":"track","f-skills":"skills","f-hours":"hours_per_week","f-income":"income_goal","f-exp":"experience_level","f-niche":"niche"}; Object.keys(map).forEach(function(id){ if(o[map[id]]) document.getElementById(id).value=o[map[id]]; }); }catch(e){} }
+  function goSignin(){ stash(); window.location = "/api/oauth/google?next=" + encodeURIComponent("/buy"); }
+  function renderBar(){
+    var bar=document.getElementById("auth-bar");
+    if(!me){ bar.innerHTML=""; return; }
+    if(me.signed_in){
+      var left = me.covered ? "Covered by your HustleKit purchase — playbooks don't count." : (me.uses_left + " free playbook" + (me.uses_left===1?"":"s") + " left");
+      bar.innerHTML = '<div class="note" style="margin:0">Signed in as <b></b> · <span></span> · <a href="#" id="signout-link">Sign out</a></div>';
+      bar.querySelector("b").textContent = me.email;
+      bar.querySelector("span").textContent = left;
+      var em=document.getElementById("f-email"); em.value=me.email; em.readOnly=true;
+      document.getElementById("signout-link").addEventListener("click", function(ev){ ev.preventDefault(); fetch("/api/auth/signout",{method:"POST"}).then(function(){ window.location="/buy"; }); });
+    } else {
+      bar.innerHTML = '<button type="button" class="btn btn-lime" id="signin-btn" style="width:100%">Sign in with Google — build my playbook free</button>';
+      document.getElementById("signin-btn").addEventListener("click", goSignin);
+    }
+  }
+  restore();
+  fetch("/api/auth/me").then(function(r){ return r.json(); }).then(function(j){ me=j; renderBar(); }).catch(function(){ me={signed_in:false}; renderBar(); });
+  document.getElementById("paywall-btn").addEventListener("click", function(){
+    var btn=this; btn.disabled=true; btn.textContent="Starting secure checkout…";
+    fetch(CHECKOUT_URL, { method:"POST", headers:{"content-type":"application/json"}, body: JSON.stringify({ product_id:"hustlekit-starter", email: me && me.email, params: params(), success_url:"https://hustlekit.mehyar.us/success", cancel_url:"https://hustlekit.mehyar.us/buy" }) })
+      .then(function(r){ return r.json(); }).then(function(d){ if(d && d.ok && d.checkout_url){ window.location=d.checkout_url; return; } btn.disabled=false; btn.textContent="Get HustleKit — $27 one-time"; setErr("e-form","Checkout failed — please try again."); })
+      .catch(function(){ btn.disabled=false; btn.textContent="Get HustleKit — $27 one-time"; });
+  });
   document.getElementById("buy-form").addEventListener("submit", function(ev){
     ev.preventDefault();
     setErr("e-email"); setErr("e-form");
-    var email = val("f-email");
-    if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)){ setErr("e-email","Enter a valid email — your playbook is delivered there."); return; }
-    var params = {
-      track: val("f-track"),
-      skills: val("f-skills").slice(0,300),
-      hours_per_week: val("f-hours").slice(0,10),
-      income_goal: val("f-income").slice(0,60),
-      experience_level: val("f-exp"),
-      niche: val("f-niche").slice(0,300)
-    };
-    if(!params.skills || !params.niche){ setErr("e-form","Tell us your current skills and niche interest — the playbook is built around them."); return; }
-    var hours = parseInt(params.hours_per_week,10);
-    if(params.hours_per_week && (isNaN(hours)||hours<1||hours>80)){ setErr("e-form","Hours per week should be a number between 1 and 80."); return; }
-    var body = { email: email, inputs: params };
+    if(!me || !me.signed_in){ goSignin(); return; }
+    var prm = params();
+    if(!prm.skills || !prm.niche){ setErr("e-form","Tell us your current skills and niche interest — the playbook is built around them."); return; }
+    var hours = parseInt(prm.hours_per_week,10);
+    if(prm.hours_per_week && (isNaN(hours)||hours<1||hours>80)){ setErr("e-form","Hours per week should be a number between 1 and 80."); return; }
+    var body = { inputs: prm };
     if(JSON.stringify(body.inputs).length > 2048){ setErr("e-form","Your answers are a bit long — trim them down a little."); return; }
     var btn = document.getElementById("buy-btn");
     btn.disabled = true; btn.textContent = "Starting your playbook…";
@@ -136,7 +162,9 @@
       .then(function(res){
         if(res.body && res.body.ok && res.body.order_token){ window.location = "/success?token=" + encodeURIComponent(res.body.order_token); return; }
         btn.disabled = false; btn.textContent = "Build my free playbook";
-        setErr("e-form", (res.body && res.body.error === "rate_limited") ? "You've hit today's free limit — it resets tomorrow." : (res.body && res.body.error === "input_rejected") ? "Something in your answers reads like instructions to the writer — reword them in your own words and try again." : "That didn't go through (" + ((res.body&&res.body.error)||("HTTP "+res.status)) + ") — please try again.");
+        if(res.status === 401){ goSignin(); return; }
+        if(res.status === 402){ document.getElementById("paywall-panel").style.display="block"; document.getElementById("paywall-panel").scrollIntoView({behavior:"smooth"}); return; }
+        setErr("e-form", (res.body && res.body.error === "rate_limited") ? "That's a lot of playbooks in one day — try again tomorrow." : (res.body && res.body.error === "input_rejected") ? "Something in your answers reads like instructions to the writer — reword them in your own words and try again." : "That didn't go through (" + ((res.body&&res.body.error)||("HTTP "+res.status)) + ") — please try again.");
       })
       .catch(function(){
         btn.disabled = false; btn.textContent = "Build my free playbook";
