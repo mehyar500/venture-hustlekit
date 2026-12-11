@@ -101,13 +101,37 @@
       <button class="btn btn-lime" id="teaser-btn">Generate my free sample page</button>
       <div class="err" id="teaser-err"></div>
       <div id="teaser-out"></div>
-      <div class="field" style="margin-top:20px;border-top:1px solid #e5e5e5;padding-top:20px">
-        <label for="teaser-email">Get free side-hustle tips by email <span class="hint">(optional)</span></label>
-        <input type="email" id="teaser-email" maxlength="120" placeholder="you@example.com">
+      <div class="subscribe-block">
+        <div class="field">
+          <label for="teaser-email">Get free side-hustle tips by email</label>
+          <input type="email" id="teaser-email" name="email" autocomplete="email" maxlength="120" placeholder="you@example.com">
+        </div>
+        <div class="form-grid">
+          <div class="field">
+            <label for="sub-first-name">First name <span class="hint">(optional)</span></label>
+            <input type="text" id="sub-first-name" name="first_name" autocomplete="given-name" maxlength="120" placeholder="First name">
+          </div>
+          <div class="field">
+            <label for="sub-last-name">Last name <span class="hint">(optional)</span></label>
+            <input type="text" id="sub-last-name" name="last_name" autocomplete="family-name" maxlength="120" placeholder="Last name">
+          </div>
+          <div class="field">
+            <label for="sub-phone">Phone <span class="hint">(optional)</span></label>
+            <input type="tel" id="sub-phone" name="phone" autocomplete="tel" maxlength="40" placeholder="(555) 123-4567">
+          </div>
+          <div class="field">
+            <label for="sub-zip">ZIP code <span class="hint">(optional)</span></label>
+            <input type="text" id="sub-zip" name="zip" autocomplete="postal-code" inputmode="numeric" maxlength="20" placeholder="11209">
+          </div>
+        </div>
+        <label class="sms-consent" for="sub-sms-consent">
+          <input type="checkbox" id="sub-sms-consent" name="sms_consent">
+          <span>Yes — text me HustleKit news and offers at this number. Msg &amp; data rates may apply; up to 4 msgs/month. Reply STOP to opt out, HELP for help. Consent is not a condition of any purchase.</span>
+        </label>
         <button class="btn btn-ghost" id="subscribe-btn" style="margin-top:10px">Subscribe for free tips</button>
         <div class="err" id="subscribe-err"></div>
-        <div id="subscribe-out" style="font-size:14px;color:#16a34a"></div>
-        <p style="font-size:12px;color:#666;margin-top:10px">No spam. Unsubscribe anytime. <a href="/privacy">Privacy</a></p>
+        <div id="subscribe-out" class="subscribe-out"></div>
+        <p class="subscribe-note">No spam. Unsubscribe anytime. <a href="/privacy">Privacy</a></p>
       </div>
     </div>
   </div>
@@ -304,12 +328,40 @@
     });
   });
 
-  // Email subscribe for free tier
+  // Email subscribe for free tips — fleet capture standard: email required;
+  // phone + ZIP optional (never block submit); SMS consent is a separate
+  // unticked checkbox (consent version fleet-sms-v1-2026-11-21).
   var subBtn = document.getElementById("subscribe-btn"),
       subEmail = document.getElementById("teaser-email"),
+      subFirst = document.getElementById("sub-first-name"),
+      subLast = document.getElementById("sub-last-name"),
+      subPhone = document.getElementById("sub-phone"),
+      subZip = document.getElementById("sub-zip"),
+      subSms = document.getElementById("sub-sms-consent"),
       subOut = document.getElementById("subscribe-out"),
       subErr = document.getElementById("subscribe-err");
   if (subBtn) {
+    // Prefill from known values (last capture on this device + signed-in
+    // account email) — only into fields the visitor hasn't typed in.
+    var subFields = { email: subEmail, first_name: subFirst, last_name: subLast, phone: subPhone, zip: subZip };
+    var subDirty = {};
+    Object.keys(subFields).forEach(function(k){
+      if (subFields[k]) subFields[k].addEventListener("input", function(){ subDirty[k] = true; });
+    });
+    function prefill(vals){
+      Object.keys(subFields).forEach(function(k){
+        var el = subFields[k];
+        if (el && vals[k] && !subDirty[k] && !el.value) el.value = vals[k];
+      });
+    }
+    try {
+      var saved = JSON.parse(localStorage.getItem("hk_subscribe") || "{}");
+      prefill(saved);
+    } catch (e) {}
+    fetch("/api/auth/me").then(function(r){ return r.json(); }).then(function(me){
+      if (me && me.signed_in && me.email) prefill({ email: me.email });
+    }).catch(function(){});
+
     subBtn.addEventListener("click", function(){
       subErr.style.display = "none"; subOut.textContent = "";
       var email = subEmail.value.trim();
@@ -317,15 +369,38 @@
         subErr.textContent = "Please enter a valid email address.";
         subErr.style.display = "block"; return;
       }
+      var smsConsent = !!(subSms && subSms.checked);
+      var payload = {
+        email: email,
+        first_name: subFirst ? subFirst.value.trim().slice(0,120) : "",
+        last_name: subLast ? subLast.value.trim().slice(0,120) : "",
+        phone: subPhone ? subPhone.value.trim().slice(0,40) : "",
+        zip: subZip ? subZip.value.trim().slice(0,20) : "",
+        sms_consent: smsConsent,
+        source: "teaser"
+      };
+      if (smsConsent) payload.consent_version = "fleet-sms-v1-2026-11-21";
+      try {
+        var qs = new URLSearchParams(window.location.search);
+        ["utm_source","utm_medium","utm_campaign","utm_content","utm_term"].forEach(function(k){
+          var v = qs.get(k); if (v) payload[k] = v.slice(0,120);
+        });
+      } catch (e) {}
       subBtn.disabled = true; subBtn.textContent = "Subscribing…";
       fetch("/api/hustlekit/subscribe", {
         method: "POST", headers: {"content-type":"application/json"},
-        body: JSON.stringify({ email: email, source: "teaser" })
+        body: JSON.stringify(payload)
       }).then(function(r){ return r.json(); })
       .then(function(j){
         subBtn.disabled = false; subBtn.textContent = "Subscribe for free tips";
         if (j && j.ok) {
           subOut.textContent = "✓ " + (j.message || "Subscribed! Check your email to confirm.");
+          try {
+            localStorage.setItem("hk_subscribe", JSON.stringify({
+              email: email, first_name: payload.first_name, last_name: payload.last_name,
+              phone: payload.phone, zip: payload.zip
+            }));
+          } catch (e) {}
           subEmail.value = "";
         } else {
           subErr.textContent = (j && j.error) || "Something went wrong — try again.";

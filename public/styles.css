@@ -109,7 +109,7 @@ a:hover { text-decoration: underline; }
 .field { margin: 14px 0; }
 .field label { display: block; font-weight: 600; font-size: .92rem; margin-bottom: 6px; }
 .field .hint { font-weight: 400; color: var(--muted); font-size: .85rem; }
-input[type=text], input[type=email], input[type=number], select, textarea {
+input[type=text], input[type=email], input[type=tel], input[type=number], select, textarea {
   width: 100%; background: var(--bg); border: 1px solid var(--card-border); border-radius: 10px;
   color: var(--text); padding: 13px 15px; font-size: 1rem; font-family: inherit;
 }
@@ -118,6 +118,14 @@ textarea { min-height: 84px; resize: vertical; }
 .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 18px; }
 .form-grid .full { grid-column: 1 / -1; }
 .err { color: #f87171; font-size: .88rem; margin-top: 6px; display: none; }
+
+/* teaser subscribe block (fleet capture standard) — same ink card, aqua tokens */
+.subscribe-block { margin-top: 20px; border-top: 1px solid var(--card-border); padding-top: 20px; }
+.subscribe-block .field { margin: 14px 0 0; }
+.sms-consent { display: flex; gap: 10px; align-items: flex-start; margin-top: 16px; color: var(--muted); font-size: .88rem; line-height: 1.5; cursor: pointer; }
+.sms-consent input[type=checkbox] { flex: none; width: 18px; height: 18px; margin-top: 3px; accent-color: var(--aqua); cursor: pointer; }
+.subscribe-out { font-size: .92rem; color: var(--aqua); margin-top: 8px; }
+.subscribe-note { font-size: .8rem; color: var(--muted); margin-top: 10px; }
 
 .sample-page { margin-top: 28px; background: #fafaf7; color: #18181b; border-radius: 12px; padding: 40px 36px; position: relative; overflow: hidden; }
 .sample-page::after {
